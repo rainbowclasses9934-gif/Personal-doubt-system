@@ -218,8 +218,6 @@
         .message-reactions button{border:1px solid rgba(100,116,139,.22);background:rgba(148,163,184,.12);border-radius:14px;padding:2px 7px;font-size:.82rem;line-height:1.5;cursor:pointer}
         .message-reaction-summary{font-size:.72rem;opacity:.88;margin-left:2px}
         .chat-effect-overlay{position:absolute;inset:0;z-index:30;pointer-events:none;overflow:hidden;display:grid;place-items:center}
-        .chat-effect-label{font-weight:800;font-size:clamp(1.25rem,6vw,2.4rem);letter-spacing:.08em;text-align:center;padding:16px 22px;border-radius:18px;background:rgba(10,15,25,.72);color:#fff;text-shadow:0 0 16px currentColor;animation:effectPop 2.5s ease both}
-        @keyframes effectPop{0%{opacity:0;transform:scale(.55) rotate(-5deg)}15%,75%{opacity:1;transform:scale(1) rotate(0)}100%{opacity:0;transform:scale(1.12)}}
         .chat-effect-overlay.matrix{background:rgba(0,20,0,.17)}
         .chat-effect-overlay.matrix:before{content:"010101 101001 001101 110010 011010";position:absolute;inset:-30%;white-space:pre-wrap;word-break:break-all;color:#39ff78;font:700 18px/1.7 monospace;opacity:.65;animation:matrixFall 2.2s linear}
         @keyframes matrixFall{from{transform:translateY(-25%)}to{transform:translateY(25%)}}
@@ -836,20 +834,9 @@
         if (!allowed.includes(effectName)) return;
         const oldOverlay = chatApp.querySelector('.chat-effect-overlay');
         if (oldOverlay) oldOverlay.remove();
+        // Visual-only effect: deliberately no title, mode name, or center popup.
         const overlay = document.createElement('div');
         overlay.className = 'chat-effect-overlay ' + effectName;
-        const label = document.createElement('div');
-        label.className = 'chat-effect-label';
-        const labels = {
-            matrix:'MATRIX MODE',
-            party:'🎉 PARTY BLAST 🎉',
-            neon:'NEON MODE',
-            glitch:'GLITCH MODE',
-            rainbow:'🌈 RAINBOW MODE',
-            transform:'⚡ SECRET SCREEN ⚡'
-        };
-        label.textContent = labels[effectName] || 'SECRET EFFECT';
-        overlay.appendChild(label);
         if (effectName === 'party') {
             const bits = ['🎉','✨','⭐','🎊','💫','🟣','🟡'];
             for (let i=0;i<22;i++) {
