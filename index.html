@@ -33,7 +33,9 @@
             left: 0;
             width: 100%;
             height: 100%;
-            background-color: rgba(0, 0, 0, 0.4);
+            background-color: rgba(8, 15, 32, 0.52);
+            backdrop-filter: blur(9px);
+            -webkit-backdrop-filter: blur(9px);
             display: none;
             align-items: center;
             justify-content: center;
@@ -41,9 +43,12 @@
         }
 
         .modal-content {
-            background: #fff;
+            background: linear-gradient(145deg,rgba(255,255,255,.96),rgba(239,246,255,.9));
+            border: 1px solid rgba(255,255,255,.65);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
             padding: 24px;
-            border-radius: 12px;
+            border-radius: 22px;
             width: 80%;
             max-width: 320px;
             display: flex;
@@ -296,6 +301,33 @@
         .layer-notification.show{opacity:1;transform:translate(-50%,0)}
 
 
+
+        /* Glassmorphism dialogs */
+        .glass-overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;padding:22px;background:rgba(8,15,32,.48);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);z-index:300000}
+        .glass-overlay.show{display:flex;animation:glassFade .18s ease-out}
+        .glass-dialog{width:min(100%,360px);padding:22px;border:1px solid rgba(255,255,255,.55);border-radius:22px;background:linear-gradient(145deg,rgba(255,255,255,.94),rgba(239,246,255,.86));box-shadow:0 24px 70px rgba(2,6,23,.28),inset 0 1px rgba(255,255,255,.9);color:#172033}
+        .glass-dialog h3{font-size:1.08rem;margin-bottom:8px;text-align:center}
+        .glass-dialog p{font-size:.9rem;line-height:1.5;color:#475569;text-align:center;white-space:pre-wrap;margin:0 0 14px}
+        .glass-dialog input,.glass-dialog textarea{width:100%;border:1px solid rgba(148,163,184,.55);background:rgba(255,255,255,.8);border-radius:12px;padding:12px;font-size:1rem;outline:none;color:#0f172a;margin:4px 0 14px}
+        .glass-dialog input:focus,.glass-dialog textarea:focus{border-color:#60a5fa;box-shadow:0 0 0 3px rgba(96,165,250,.16)}
+        .glass-actions{display:flex;gap:10px}
+        .glass-actions button{flex:1;border:0;border-radius:12px;padding:11px 12px;font-weight:700;font-size:.9rem}
+        .glass-cancel{background:rgba(226,232,240,.9);color:#334155}
+        .glass-ok{background:linear-gradient(135deg,#2563eb,#0f9dba);color:white;box-shadow:0 5px 14px rgba(37,99,235,.2)}
+        .glass-danger{background:linear-gradient(135deg,#dc2626,#f97316);color:white}
+        @keyframes glassFade{from{opacity:0}to{opacity:1}}
+        @keyframes glassIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:translateY(0) scale(1)}}
+        .glass-overlay.show .glass-dialog{animation:glassIn .2s ease-out}
+        /* Text is intentionally non-selectable; fields remain editable. */
+        body,.chat-app,.local-layer,.chat-header,.message-bubble,.local-doubt-card,button{ -webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+        input,textarea{ -webkit-user-select:text;user-select:text;-webkit-touch-callout:default}
+        .chat-input{display:block;resize:none;min-height:40px;max-height:118px;line-height:1.35;overflow-y:auto;padding-top:10px;padding-bottom:10px}
+        .message-bubble{touch-action:pan-y}
+        .message-bubble>div:not(.reply-quote){white-space:pre-wrap}
+        .message-action-pop{position:absolute;z-index:20;top:-42px;right:0;background:rgba(15,23,42,.94);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:7px 12px;font-size:.82rem;box-shadow:0 8px 24px rgba(0,0,0,.2);white-space:nowrap}
+        .message-action-pop button{border:0;background:transparent;color:#fff;font-weight:700;padding:2px 5px}
+        .message-bubble{overflow:visible}
+
     </style>
 </head>
 <body>
@@ -304,7 +336,7 @@
 <div id="delete-modal">
     <div class="modal-content">
         <h3>Delete Chat</h3>
-        <input type="password" id="delete-code-input" class="auth-input" placeholder="Enter delete code">
+        <input type="password" id="delete-code-input" class="auth-input" placeholder="Enter delete code" autocomplete="new-password" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true">
         <div class="modal-btn-group">
             <button class="btn-cancel" onclick="closeDeleteModal()">Cancel</button>
             <button class="btn-next" onclick="executeDelete()">Next</button>
@@ -313,12 +345,22 @@
 </div>
 
 
+
+<div class="glass-overlay" id="glass-overlay" aria-modal="true" role="dialog">
+  <div class="glass-dialog">
+    <h3 id="glass-title">Notice</h3>
+    <p id="glass-message"></p>
+    <input id="glass-input" type="text" style="display:none" autocomplete="new-password" autocorrect="off" spellcheck="false">
+    <div class="glass-actions" id="glass-actions"></div>
+  </div>
+</div>
+
 <!-- Local-only first layer -->
 <div class="local-layer" id="local-layer">
   <div class="chat-header"><h2><span class="status-dot"></span>Save Your Personal Doubt 🤯</h2></div>
   <div class="messages-container local-messages" id="local-messages"></div>
   <div class="input-container">
-    <input type="text" id="local-chat-input" class="chat-input" placeholder="Type your doubt..." autocomplete="off">
+    <textarea id="local-chat-input" class="chat-input" placeholder="Type your doubt..." rows="1" autocomplete="new-password" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></textarea>
     <button class="local-add-btn" id="local-send-btn" aria-label="Add doubt" title="Add doubt">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
@@ -348,8 +390,8 @@
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
         </button>
         <input type="file" id="image-input" accept="image/*" onchange="handleImageUpload(event)">
-        <input type="text" id="chat-input" class="chat-input" placeholder="Type your doubt..." autocomplete="off">
-        <button class="send-btn" onclick="sendMessage()">
+        <textarea id="chat-input" class="chat-input" placeholder="Type your doubt..." rows="1" autocomplete="new-password" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></textarea>
+        <button class="send-btn" id="send-message-btn" onclick="sendMessage()" onpointerdown="event.preventDefault()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
         </button>
     </div>
@@ -371,6 +413,15 @@
 
     firebase.initializeApp(firebaseConfig);
     const db = firebase.database();
+
+
+    // Disable copying/selecting page content and native long-press copy menus.
+    document.addEventListener('copy', event => { event.preventDefault(); });
+    document.addEventListener('cut', event => { event.preventDefault(); });
+    document.addEventListener('dragstart', event => { event.preventDefault(); });
+    document.addEventListener('contextmenu', event => {
+        if (!event.target.closest('input,textarea,.message-bubble')) event.preventDefault();
+    });
 
     // ------------------------------------------------------------------
     // User Identity
@@ -407,6 +458,93 @@
         );
     }
 
+
+
+    // Native browser alert/confirm/prompt calls are replaced by this glass dialog.
+    let glassDialogResolve = null;
+    let glassConfirmResolve = null;
+    function showGlassDialog(options = {}) {
+        const overlay = document.getElementById('glass-overlay');
+        const title = document.getElementById('glass-title');
+        const message = document.getElementById('glass-message');
+        const input = document.getElementById('glass-input');
+        const actions = document.getElementById('glass-actions');
+        title.textContent = options.title || 'Notice';
+        message.textContent = options.message || '';
+        input.style.display = options.inputMode ? 'block' : 'none';
+        input.value = options.inputValue || '';
+        input.placeholder = options.inputPlaceholder || '';
+        if (options.inputMode === 'textarea') {
+            input.style.display = 'none';
+            const area = document.createElement('textarea');
+            area.id = 'glass-edit-area';
+            area.rows = 4;
+            area.value = options.inputValue || '';
+            area.autocomplete = 'new-password';
+            area.spellcheck = false;
+            area.style.cssText = 'width:100%;border:1px solid rgba(148,163,184,.55);background:rgba(255,255,255,.8);border-radius:12px;padding:12px;font-size:1rem;outline:none;color:#0f172a;margin:4px 0 14px;resize:vertical';
+            const old = document.getElementById('glass-edit-area');
+            if (old) old.remove();
+            input.after(area);
+        } else {
+            const old = document.getElementById('glass-edit-area');
+            if (old) old.remove();
+        }
+        actions.innerHTML = '';
+        const cancel = document.createElement('button');
+        cancel.className = 'glass-cancel';
+        cancel.textContent = options.cancelText || 'बंद करें';
+        const ok = document.createElement('button');
+        ok.className = options.danger ? 'glass-danger' : 'glass-ok';
+        ok.textContent = options.confirmText || 'ठीक है';
+        if (options.showCancel) {
+            cancel.addEventListener('click', () => closeGlassDialog(false));
+            actions.appendChild(cancel);
+        }
+        ok.addEventListener('click', () => {
+            const area = document.getElementById('glass-edit-area');
+            const value = area ? area.value : input.value;
+            closeGlassDialog(true);
+            if (typeof options.onConfirm === 'function') options.onConfirm(value);
+        });
+        actions.appendChild(ok);
+        overlay.classList.add('show');
+        if (options.inputMode) setTimeout(() => (document.getElementById('glass-edit-area') || input).focus(), 80);
+        return new Promise(resolve => { glassDialogResolve = resolve; });
+    }
+    function closeGlassDialog(result) {
+        const overlay = document.getElementById('glass-overlay');
+        overlay.classList.remove('show');
+        if (glassDialogResolve) { glassDialogResolve(result); glassDialogResolve = null; }
+        if (glassConfirmResolve) { glassConfirmResolve(result); glassConfirmResolve = null; }
+        const area = document.getElementById('glass-edit-area');
+        if (area) area.remove();
+    }
+    function showGlassConfirm(options = {}) {
+        return new Promise(resolve => {
+            glassConfirmResolve = resolve;
+            showGlassDialog({...options, showCancel:true, onConfirm:() => { if (glassConfirmResolve) { glassConfirmResolve(true); glassConfirmResolve = null; } }});
+        });
+    }
+    function setupMultilineInput(el) {
+        const resize = () => {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 118) + 'px';
+            if (el.id === 'chat-input' && document.activeElement === el) scrollToBottom();
+        };
+        el.addEventListener('input', resize);
+        el.addEventListener('focus', () => setTimeout(resize, 30));
+        resize();
+    }
+    function keepComposerFocused() {
+        const active = document.activeElement;
+        if (active === chatInput) {
+            requestAnimationFrame(() => {
+                chatInput.focus({preventScroll:true});
+                scrollToBottom();
+            });
+        }
+    }
 
     // ------------------------------------------------------------------
     // Local-only first layer and CMSECURE transition
@@ -454,23 +592,74 @@
             localStorage.setItem(localStorageKey, JSON.stringify(saved));
             renderLocalMessages();
         } else if (button.dataset.action === 'edit') {
-            const edited = prompt('Edit your doubt:', saved[index].text);
-            if (edited === null) return;
-            if (!edited.trim()) {
-                alert('डाउट खाली नहीं हो सकता।');
-                return;
-            }
-            saved[index].text = edited.trim();
-            localStorage.setItem(localStorageKey, JSON.stringify(saved));
-            renderLocalMessages();
+            showGlassDialog({
+                title: 'डाउट एडिट करें',
+                message: 'अपने डाउट में बदलाव करें।',
+                inputValue: saved[index].text,
+                inputMode: 'textarea',
+                confirmText: 'Save',
+                onConfirm: edited => {
+                    if (!edited.trim()) { showGlassDialog({title:'ध्यान दें', message:'डाउट खाली नहीं हो सकता।', confirmText:'ठीक है'}); return; }
+                    saved[index].text = edited.trim();
+                    localStorage.setItem(localStorageKey, JSON.stringify(saved));
+                    renderLocalMessages();
+                }
+            });
         }
     });
 
-    function openRealChat() {
-        document.getElementById('local-layer').style.display = 'none';
+    let currentScreen = 'local';
+    let deleteModalOpen = false;
+    let handlingPopState = false;
+    let skipNextPop = false;
+    function setScreen(screen, push = true) {
+        currentScreen = screen;
+        const localLayer = document.getElementById('local-layer');
         const realChat = document.getElementById('chat-app');
-        realChat.classList.remove('real-chat-hidden');
-        realChat.classList.add('real-chat-reveal');
+        if (screen === 'local') {
+            localLayer.style.display = 'flex';
+            realChat.classList.add('real-chat-hidden');
+            realChat.classList.remove('real-chat-reveal');
+            clearReply();
+        } else {
+            localLayer.style.display = 'none';
+            realChat.classList.remove('real-chat-hidden');
+            realChat.classList.add('real-chat-reveal');
+        }
+        if (push) history.pushState({cmScreen:screen}, '', location.href);
+    }
+
+    // Keep an in-app history entry so Back returns to the notes layer first.
+    history.replaceState({cmScreen:'local'}, '', location.href);
+    history.pushState({cmScreen:'local'}, '', location.href);
+    window.addEventListener('popstate', () => {
+        if (skipNextPop) {
+            skipNextPop = false;
+            return;
+        }
+        const glassOverlay = document.getElementById('glass-overlay');
+        if (glassOverlay && glassOverlay.classList.contains('show')) {
+            closeGlassDialog(false);
+            history.pushState({cmScreen:currentScreen}, '', location.href);
+            return;
+        }
+        if (deleteModalOpen) {
+            handlingPopState = true;
+            closeDeleteModal();
+            handlingPopState = false;
+            history.pushState({cmScreen:currentScreen}, '', location.href);
+            return;
+        }
+        if (currentScreen === 'real') {
+            setScreen('local', false);
+            history.pushState({cmScreen:'local'}, '', location.href);
+            return;
+        }
+        // On the notes layer, allow the browser's next Back action to leave the page.
+    });
+
+    function openRealChat() {
+        setScreen('real', true);
         const notice = document.getElementById('layer-notification');
         notice.classList.add('show');
         window.setTimeout(() => notice.classList.remove('show'), 3000);
@@ -492,15 +681,14 @@
         catch (_) { saved = []; }
         saved.push({ text, timestamp: Date.now() });
         try { localStorage.setItem(localStorageKey, JSON.stringify(saved)); }
-        catch (_) { alert('इस डिवाइस में डाउट सेव नहीं हो पाया।'); return; }
+        catch (_) { showGlassDialog({title:'सेव नहीं हुआ', message:'इस डिवाइस में डाउट सेव नहीं हो पाया।', confirmText:'ठीक है'}); return; }
         localChatInput.value = '';
         renderLocalMessages();
     }
 
     document.getElementById('local-send-btn').addEventListener('click', sendLocalMessage);
-    localChatInput.addEventListener('keypress', e => {
-        if (e.key === 'Enter') sendLocalMessage();
-    });
+    // Enter inserts a new line; only the plus button saves the local doubt.
+    setupMultilineInput(localChatInput);
     renderLocalMessages();
 
     // ------------------------------------------------------------------
@@ -511,13 +699,13 @@
     }
 
     chatInput.addEventListener('focus', () => {
-        setTimeout(scrollToBottom, 300);
+        setTimeout(scrollToBottom, 180);
     });
 
     if (window.visualViewport) {
         window.visualViewport.addEventListener('resize', () => {
             chatApp.style.height = `${window.visualViewport.height}px`;
-            scrollToBottom();
+            if (document.activeElement === chatInput) requestAnimationFrame(scrollToBottom);
         });
     }
 
@@ -546,10 +734,12 @@
             const bubble = document.getElementById('msg-' + messageRef.key);
             const status = bubble && bubble.querySelector('.message-status');
             if (status) updateMessageTick(status, false);
-        }).catch(error => alert('मैसेज भेजा नहीं जा सका: ' + error.message));
+        }).catch(error => showGlassDialog({title:'मैसेज नहीं भेजा गया', message:'मैसेज भेजा नहीं जा सका: ' + error.message, confirmText:'ठीक है'}));
 
         chatInput.value = '';
+        chatInput.style.height = 'auto';
         clearReply();
+        keepComposerFocused();
     }
 
     function setReplyTarget(data, key) {
@@ -562,7 +752,7 @@
         const previewText = document.getElementById('reply-preview-content');
         previewText.textContent = 'Replying to: ' + activeReply.text;
         preview.classList.add('show');
-        chatInput.focus();
+        chatInput.focus({preventScroll:true});
     }
 
     function clearReply() {
@@ -573,16 +763,15 @@
 
     document.getElementById('cancel-reply').addEventListener('click', clearReply);
 
-    chatInput.addEventListener('keypress', function (e) {
-        if (e.key === 'Enter') {
-            sendMessage();
-        }
-    });
+    // Enter inserts a new line; only the send button sends a message.
+    setupMultilineInput(chatInput);
 
     // ------------------------------------------------------------------
     // Delete System (Modal & Logic)
     // ------------------------------------------------------------------
     function openDeleteModal() {
+        deleteModalOpen = true;
+        history.pushState({cmModal:'delete'}, '', location.href);
         document.getElementById('delete-modal').style.display = 'flex';
         document.getElementById('delete-code-input').value = '';
         document.getElementById('delete-code-input').focus();
@@ -590,36 +779,55 @@
 
     function closeDeleteModal() {
         document.getElementById('delete-modal').style.display = 'none';
+        const wasOpen = deleteModalOpen;
+        deleteModalOpen = false;
+        if (wasOpen && !handlingPopState) {
+            skipNextPop = true;
+            history.back();
+        }
     }
+
+    document.getElementById('delete-code-input').addEventListener('keydown', event => {
+        if (event.key === 'Enter') { event.preventDefault(); executeDelete(); }
+    });
 
     function executeDelete() {
         const rawCode = document.getElementById('delete-code-input').value.trim();
         const normalizedCode = rawCode.toLowerCase();
 
-        if (normalizedCode === 'cm10') {
-            // Hide only messages currently present on this device; do not alter Firebase.
+        if (normalizedCode === 'cmdel') {
             Object.keys(renderedMessages).forEach(key => hiddenMessageSet.add(key));
             saveHiddenMessageIds();
             messagesContainer.innerHTML = '';
             closeDeleteModal();
+            showGlassDialog({title:'इस डिवाइस से हटाया गया', message:'मैसेज केवल इस डिवाइस पर छिपाए गए हैं। Firebase और दूसरे डिवाइसों पर चैट सुरक्षित है।', confirmText:'ठीक है'});
             return;
         }
 
-        if (normalizedCode === 'cm10add') {
-            if (!confirm('यह Firebase से सभी डिवाइसों की चैट स्थायी रूप से हटाएगा। क्या आप जारी रखना चाहते हैं?')) return;
-            db.ref('chat_messages').remove().then(() => {
-                hiddenMessageSet.clear();
-                saveHiddenMessageIds();
-                messagesContainer.innerHTML = '';
-                Object.keys(renderedMessages).forEach(key => delete renderedMessages[key]);
-                closeDeleteModal();
-            }).catch(error => {
-                alert('डिलीट करने में समस्या आई: ' + error.message);
+        if (normalizedCode === 'cmdel@') {
+            showGlassConfirm({
+                title:'Firebase चैट हटाएँ?',
+                message:'यह सभी डिवाइसों से Firebase के सभी चैट मैसेज स्थायी रूप से हटा देगा। क्या आप जारी रखना चाहते हैं?',
+                confirmText:'हाँ, सब हटाएँ',
+                cancelText:'रद्द करें',
+                danger:true
+            }).then(confirmed => {
+                if (!confirmed) return;
+                db.ref('chat_messages').remove().then(() => {
+                    hiddenMessageSet.clear();
+                    saveHiddenMessageIds();
+                    messagesContainer.innerHTML = '';
+                    Object.keys(renderedMessages).forEach(key => delete renderedMessages[key]);
+                    closeDeleteModal();
+                    showGlassDialog({title:'Firebase साफ़ हो गया', message:'सभी डिवाइसों की चैट Firebase से हटा दी गई है।', confirmText:'ठीक है'});
+                }).catch(error => {
+                    showGlassDialog({title:'डिलीट नहीं हुआ', message:'डिलीट करने में समस्या आई: ' + error.message, confirmText:'ठीक है'});
+                });
             });
             return;
         }
 
-        alert('Wrong Code!');
+        showGlassDialog({title:'गलत पासवर्ड', message:'डिलीट कोड सही नहीं है। कृपया दोबारा जाँचें।', confirmText:'फिर कोशिश करें'});
     }
 
     // ------------------------------------------------------------------
@@ -712,20 +920,54 @@
         renderedMessages[key] = bubble;
 
         if (!isMe) {
-            let pointerStartX = 0;
-            let pointerStartY = 0;
+            let pointerStartX = 0, pointerStartY = 0, longPressTimer = null, didLongPress = false;
+            const clearLongPress = () => { if (longPressTimer) clearTimeout(longPressTimer); longPressTimer = null; };
+            const showMessageActions = () => {
+                let menu = bubble.querySelector('.message-action-pop');
+                if (menu) menu.remove();
+                menu = document.createElement('div');
+                menu.className = 'message-action-pop';
+                const replyButton = document.createElement('button');
+                replyButton.type = 'button';
+                replyButton.textContent = '↩ Reply';
+                replyButton.addEventListener('click', event => {
+                    event.stopPropagation();
+                    menu.remove();
+                    setReplyTarget(data, key);
+                });
+                menu.appendChild(replyButton);
+                bubble.appendChild(menu);
+                setTimeout(() => { if (menu.isConnected) menu.remove(); }, 3500);
+            };
             bubble.addEventListener('pointerdown', event => {
                 pointerStartX = event.clientX;
                 pointerStartY = event.clientY;
+                didLongPress = false;
+                clearLongPress();
+                longPressTimer = setTimeout(() => {
+                    didLongPress = true;
+                    showMessageActions();
+                }, 520);
+            });
+            bubble.addEventListener('pointermove', event => {
+                const dx = Math.abs(event.clientX - pointerStartX);
+                const dy = Math.abs(event.clientY - pointerStartY);
+                if (dx > 12 || dy > 12) clearLongPress();
             });
             bubble.addEventListener('pointerup', event => {
+                clearLongPress();
                 const dx = event.clientX - pointerStartX;
                 const dy = Math.abs(event.clientY - pointerStartY);
-                if (dx > 55 && dy < 45) {
+                if (!didLongPress && dx > 42 && dy < 70) {
                     bubble.classList.add('reply-hint');
                     setReplyTarget(data, key);
-                    window.setTimeout(() => bubble.classList.remove('reply-hint'), 350);
+                    setTimeout(() => bubble.classList.remove('reply-hint'), 350);
                 }
+            });
+            bubble.addEventListener('pointercancel', clearLongPress);
+            bubble.addEventListener('contextmenu', event => {
+                event.preventDefault();
+                showMessageActions();
             });
         }
 
