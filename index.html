@@ -412,18 +412,18 @@
   <div class="chat-header"><h2><span class="status-dot"></span>Save Your Personal Doubt 🤯</h2></div>
   <div class="messages-container local-messages" id="local-messages"></div>
   <div class="input-container">
-    <textarea id="local-chat-input" class="chat-input" placeholder="Type your doubt..." rows="1" autocomplete="new-password" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></textarea>
+    <textarea id="local-chat-input" class="chat-input" placeholder="Type your doubt or chat code..." rows="1" autocomplete="new-password" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></textarea>
     <button class="local-add-btn" id="local-send-btn" aria-label="Add doubt" title="Add doubt">
       <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
     </button>
   </div>
 </div>
-<div class="layer-notification" id="layer-notification" role="status">Your chat is open👍</div>
+<div class="layer-notification" id="layer-notification" role="status">Your chat activated</div>
 
 <!-- Main Firebase Chat Layer -->
 <div class="chat-app real-chat-hidden" id="chat-app">
     <div class="chat-header">
-        <h2><span class="status-dot"></span>Save Your Personal Doubt 🤯</h2>
+        <h2><span class="status-dot"></span>Your chat</h2>
         <div class="header-actions">
         <button class="google-search-btn" type="button" onclick="openGoogleSearch()" title="Open Google Search" aria-label="Google Search"><span class="google-g">G</span><span>Google</span></button>
         <button class="delete-all-btn" onclick="openDeleteModal()" title="Delete all doubt">
@@ -506,18 +506,17 @@
     // A pair code is a room selector, not an authentication credential.
     // Add future pairs here: every alias in a pair opens the same Firebase room.
     const PAIR_CODE_MAP = {
-        '@cmmsg': { id: 'pair_cmmsg_kk10', label: 'Your Chat 💬' },
-        '@kk10': { id: 'pair_cmmsg_kk10', label: 'Your Chat 💬' },
-        '@msg121': { id: 'pair_msg121_msg100', label: '@msg121 ↔ @msg100' },
-        '@msg100': { id: 'pair_msg121_msg100', label: '@msg121 ↔ @msg100' },
-        '@1': { id: 'pair_1_2', label: 'Your Chat 💬' },
-        '@2': { id: 'pair_1_2', label: 'Your Chat 💬' }
+        '@cmmsg': { id: 'pair_cmmsg_kk10' },
+        '@kk10': { id: 'pair_cmmsg_kk10' },
+        '@msg121': { id: 'pair_msg121_msg100' },
+        '@msg100': { id: 'pair_msg121_msg100' }
     };
-    const savedPairId = localStorage.getItem('cm_active_pair_room_v1');
-    let activePairId = Object.values(PAIR_CODE_MAP).some(pair => pair.id === savedPairId) ? savedPairId : null;
-    function currentMessagesPath() { return activePairId ? 'chat_pairs/' + activePairId + '/messages' : 'chat_messages'; }
-    function currentTypingPath() { return activePairId ? 'chat_pairs/' + activePairId + '/typing_status' : 'typing_status'; }
-    function getCurrentMessagesRef() { return db.ref(currentMessagesPath()); }
+    // Active room is intentionally memory-only: it survives app switching to Recents,
+    // but is not restored from localStorage/sessionStorage after a fresh app launch.
+    let activePairId = null;
+    function currentMessagesPath() { return activePairId ? 'chat_pairs/' + activePairId + '/messages' : null; }
+    function currentTypingPath() { return activePairId ? 'chat_pairs/' + activePairId + '/typing_status' : null; }
+    function getCurrentMessagesRef() { return activePairId ? db.ref(currentMessagesPath()) : null; }
 
     const messagesContainer = document.getElementById('messages-container');
     const chatInput = document.getElementById('chat-input');
@@ -537,6 +536,7 @@
 
     let typingRoomRef = null;
     function setMyTyping(isTyping) {
+        if (!activePairId) return;
         const typingRef = db.ref(currentTypingPath() + '/' + myUserId);
         if (isTyping) {
             const now = Date.now();
@@ -550,7 +550,8 @@
     }
 
     function bindTypingRoom() {
-        if (typingRoomRef) typingRoomRef.off('value');
+        if (typingRoomRef) { typingRoomRef.off('value'); typingRoomRef = null; }
+        if (!activePairId) return;
         const ownTypingRef = db.ref(currentTypingPath() + '/' + myUserId);
         try { ownTypingRef.onDisconnect().remove(); } catch (_) {}
         typingRoomRef = db.ref(currentTypingPath());
@@ -582,7 +583,7 @@
                 setMyTyping(false);
             }
         });
-        bindTypingRoom();
+        if (activePairId) bindTypingRoom();
         window.addEventListener('pagehide', () => setMyTyping(false));
         window.addEventListener('beforeunload', () => setMyTyping(false));
     }
@@ -691,7 +692,7 @@
     }
 
     // ------------------------------------------------------------------
-    // Local-only first layer and CMSECURE transition
+    // Local-only doubt screen and direct pair-code entry
     // ------------------------------------------------------------------
     const localMessagesContainer = document.getElementById('local-messages');
     const localChatInput = document.getElementById('local-chat-input');
@@ -764,6 +765,10 @@
             localLayer.style.display = 'flex';
             realChat.classList.add('real-chat-hidden');
             realChat.classList.remove('real-chat-reveal');
+            if (messageRoomQuery) { messageRoomQuery.off(); messageRoomQuery = null; }
+            if (typingRoomRef) { typingRoomRef.off('value'); typingRoomRef = null; }
+            if (activePairId) setMyTyping(false);
+            clearRoomMessages();
             clearReply();
         } else {
             localLayer.style.display = 'none';
@@ -802,22 +807,21 @@
         // On the notes layer, allow the browser's next Back action to leave the page.
     });
 
-    function openRealChat() {
+    function openRealChat(pair) {
+        if (!pair) return;
+        activatePairRoom(pair);
         setScreen('real', true);
-        const notice = document.getElementById('layer-notification');
-        notice.classList.add('show');
-        window.setTimeout(() => notice.classList.remove('show'), 3000);
+        showRoomNotice('Your chat activated');
         scrollToBottom();
     }
 
     function sendLocalMessage() {
         const text = localChatInput.value.trim();
         if (!text) return;
-        // Ignore case, spaces, and punctuation when checking the hidden-layer trigger.
-        const normalized = text.toLowerCase().replace(/[^a-z]/g, '');
-        if (normalized === 'cmsecure') {
+        const pair = PAIR_CODE_MAP[text.toLowerCase()];
+        if (pair) {
             localChatInput.value = '';
-            openRealChat();
+            openRealChat(pair);
             return;
         }
         let saved = [];
@@ -922,22 +926,19 @@
     }
 
     function activatePairRoom(pair) {
-        if (!pair || activePairId === pair.id) {
-            if (pair) showRoomNotice('Already activate: ' + pair.label);
-            return;
-        }
+        if (!pair) return;
         if (typingClearTimer) clearTimeout(typingClearTimer);
-        setMyTyping(false);
+        if (activePairId && activePairId !== pair.id) setMyTyping(false);
         closeMessageActionPanel();
+        const changedRoom = activePairId !== pair.id;
         activePairId = pair.id;
-        localStorage.setItem('cm_active_pair_room_v1', activePairId);
-        clearRoomMessages();
+        if (changedRoom) clearRoomMessages();
         const title = document.querySelector('#chat-app .chat-header h2');
-        if (title) title.innerHTML = '<span class="status-dot"></span>' + escapeHTML(pair.label);
-        chatInput.placeholder = 'Message in ' + pair.label + '…';
+        if (title) title.innerHTML = '<span class="status-dot"></span>Your chat';
+        chatInput.placeholder = 'Type a message…';
         bindMessageRoom();
         bindTypingRoom();
-        showRoomNotice('Activate: ' + pair.label);
+        showRoomNotice('Your chat activated');
     }
 
     function showRoomNotice(message) {
@@ -948,38 +949,12 @@
         window.setTimeout(() => notice.classList.remove('show'), 2600);
     }
 
-    function activateGlobalRoom() {
-        if (!activePairId) {
-            showRoomNotice('Global Chat पहले से खुली है।');
-            return;
-        }
-        if (typingClearTimer) clearTimeout(typingClearTimer);
-        setMyTyping(false);
-        closeMessageActionPanel();
-        activePairId = null;
-        localStorage.removeItem('cm_active_pair_room_v1');
-        clearRoomMessages();
-        const title = document.querySelector('#chat-app .chat-header h2');
-        if (title) title.innerHTML = '<span class="status-dot"></span>Save Your Personal Doubt 🤯';
-        chatInput.placeholder = 'Type a message…';
-        bindMessageRoom();
-        bindTypingRoom();
-        showRoomNotice('Global Chat सक्रिय है।');
-    }
-
     function sendMessage(imageURL = null) {
         const rawText = chatInput.value.trim();
         if (!rawText && !imageURL) return;
 
         if (!imageURL) {
             const command = rawText.toLowerCase();
-            if (command === '/global' || command === '@global') {
-                chatInput.value = '';
-                chatInput.style.height = 'auto';
-                setMyTyping(false);
-                activateGlobalRoom();
-                return;
-            }
             const pair = PAIR_CODE_MAP[command];
             if (pair) {
                 chatInput.value = '';
@@ -994,7 +969,7 @@
         if (!imageURL && rawText.toLowerCase() === '/help') {
             showGlassDialog({
                 title:'Hidden Commands',
-                message:'/matrix · /party · /neon · /glitch · /rainbow · /transform\n/secret आपका संदेश\n/shake आपका संदेश\nPair rooms: @cmmsg / @kk10 / @msg121 / @msg100\n/global - Global Chat खोलें',
+                message:'/matrix · /party · /neon · /glitch · /rainbow · /transform\n/secret आपका संदेश\n/shake आपका संदेश',
                 confirmText:'समझ गया'
             });
             chatInput.value = '';
@@ -1138,7 +1113,8 @@
     // ------------------------------------------------------------------
     let messageRoomQuery = null;
     function bindMessageRoom() {
-        if (messageRoomQuery) messageRoomQuery.off();
+        if (messageRoomQuery) { messageRoomQuery.off(); messageRoomQuery = null; }
+        if (!activePairId) return;
         const roomPath = currentMessagesPath();
         messageRoomQuery = db.ref(roomPath).limitToLast(100);
         messageRoomQuery.on('child_added', snapshot => {
@@ -1167,7 +1143,7 @@
     }
 
     function listenForMessages() {
-        bindMessageRoom();
+        if (activePairId) bindMessageRoom();
     }
 
 
@@ -1189,14 +1165,6 @@
         statusElement.setAttribute('aria-label', isSeen ? 'Seen' : 'Sent');
     }
 
-    if (activePairId) {
-        const savedPair = Object.values(PAIR_CODE_MAP).find(pair => pair.id === activePairId);
-        if (savedPair) {
-            const title = document.querySelector('#chat-app .chat-header h2');
-            if (title) title.innerHTML = '<span class="status-dot"></span>' + escapeHTML(savedPair.label);
-            chatInput.placeholder = 'Message in ' + savedPair.label + '…';
-        }
-    }
     listenForMessages();
     setupTypingIndicator();
 
