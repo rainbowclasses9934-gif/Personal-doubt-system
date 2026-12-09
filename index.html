@@ -506,10 +506,12 @@
     // A pair code is a room selector, not an authentication credential.
     // Add future pairs here: every alias in a pair opens the same Firebase room.
     const PAIR_CODE_MAP = {
-        '@cmmsg': { id: 'pair_cmmsg_kk10', label: '👤1 ↔ 👤2' },
-        '@kk10': { id: 'pair_cmmsg_kk10', label: '👤1 ↔ 👤2' },
+        '@cmmsg': { id: 'pair_cmmsg_kk10', label: 'Your Chat 💬' },
+        '@kk10': { id: 'pair_cmmsg_kk10', label: 'Your Chat 💬' },
         '@msg121': { id: 'pair_msg121_msg100', label: '@msg121 ↔ @msg100' },
-        '@msg100': { id: 'pair_msg121_msg100', label: '@msg121 ↔ @msg100' }
+        '@msg100': { id: 'pair_msg121_msg100', label: '@msg121 ↔ @msg100' },
+        '@1': { id: 'pair_1_2', label: 'Your Chat 💬' },
+        '@2': { id: 'pair_1_2', label: 'Your Chat 💬' }
     };
     const savedPairId = localStorage.getItem('cm_active_pair_room_v1');
     let activePairId = Object.values(PAIR_CODE_MAP).some(pair => pair.id === savedPairId) ? savedPairId : null;
