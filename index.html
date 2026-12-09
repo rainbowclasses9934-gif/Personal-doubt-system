@@ -358,8 +358,17 @@
         .chat-input{display:block;resize:none;min-height:40px;max-height:118px;line-height:1.35;overflow-y:auto;padding-top:10px;padding-bottom:10px}
         .message-bubble{touch-action:pan-y}
         .message-bubble>div:not(.reply-quote){white-space:pre-wrap}
-        .message-action-pop{position:absolute;z-index:20;top:-42px;right:0;background:rgba(15,23,42,.94);color:#fff;border:1px solid rgba(255,255,255,.2);border-radius:12px;padding:7px 12px;font-size:.82rem;box-shadow:0 8px 24px rgba(0,0,0,.2);white-space:nowrap}
-        .message-action-pop button{border:0;background:transparent;color:#fff;font-weight:700;padding:2px 5px}
+        #message-action-backdrop{position:fixed;inset:0;z-index:400000;background:rgba(8,15,32,.18);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+        .message-bubble.message-focus{position:relative;z-index:400001;filter:none!important;}
+        .message-action-pop{position:fixed;z-index:400002;width:142px;padding:7px;background:rgba(17,24,39,.96);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:15px;box-shadow:0 14px 38px rgba(0,0,0,.32);display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
+        .message-action-pop button{width:100%;border:0;border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font-weight:650;text-align:left;padding:10px 11px;font-size:.86rem}
+        .message-action-pop button:active{background:rgba(255,255,255,.2)}
+        .message-action-pop .action-delete{color:#fecaca}
+        .reaction-picker{width:min(270px,calc(100vw - 28px));max-height:260px;overflow:auto}
+        .reaction-picker-title{font-size:.7rem;color:#cbd5e1;padding:5px 7px 3px}
+        .reaction-emoji-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+        .reaction-emoji-grid button{padding:7px 0;text-align:center;font-size:1.2rem;background:transparent}
+        .message-reaction-summary:empty{display:none}
         .message-bubble{overflow:visible}
 
 
@@ -409,7 +418,7 @@
     </button>
   </div>
 </div>
-<div class="layer-notification" id="layer-notification" role="status">आपका रियल चैट ओपन हो चुका है</div>
+<div class="layer-notification" id="layer-notification" role="status">Your chat is open👍</div>
 
 <!-- Main Firebase Chat Layer -->
 <div class="chat-app real-chat-hidden" id="chat-app">
@@ -430,14 +439,14 @@
 
     <div class="messages-container" id="messages-container"></div>
 
-    <div class="typing-indicator" id="typing-indicator" role="status">दूसरा व्यक्ति टाइप कर रहा है <span class="typing-dots"><i></i><i></i><i></i></span></div>
+    <div class="typing-indicator" id="typing-indicator" role="status">Typing...<span class="typing-dots"><i></i><i></i><i></i></span></div>
     <div class="reply-preview" id="reply-preview"><div class="reply-preview-content" id="reply-preview-content"></div><button type="button" id="cancel-reply" aria-label="Cancel reply">×</button></div>
     <div class="input-container">
         <button class="attachment-btn" onclick="document.getElementById('image-input').click()" title="Send photo">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
         </button>
         <input type="file" id="image-input" accept="image/jpeg,image/png" onchange="handleImageUpload(event)">
-        <textarea id="chat-input" class="chat-input" placeholder="Type..." rows="1" autocomplete="new-password" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></textarea>
+        <textarea id="chat-input" class="chat-input" placeholder="Type a message…" rows="1" autocomplete="new-password" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></textarea>
         <button class="send-btn" id="send-message-btn" onclick="sendMessage()" onpointerdown="event.preventDefault()">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
         </button>
@@ -1087,6 +1096,56 @@
     // ------------------------------------------------------------------
     // Render Message Bubbles
     // ------------------------------------------------------------------
+    let activeMessageAction = null;
+    function closeMessageActionPanel() {
+        if (!activeMessageAction) return;
+        const a=activeMessageAction;
+        if (a.bubble) a.bubble.classList.remove('message-focus');
+        if (a.backdrop) a.backdrop.remove();
+        if (a.panel) a.panel.remove();
+        activeMessageAction=null;
+    }
+    function openMessageActionPanel(bubble, data, key, isMe) {
+        closeMessageActionPanel();
+        const backdrop=document.createElement('div'); backdrop.id='message-action-backdrop';
+        const panel=document.createElement('div'); panel.className='message-action-pop';
+        document.body.append(backdrop,panel);
+        bubble.classList.add('message-focus');
+        activeMessageAction={bubble,backdrop,panel};
+        backdrop.addEventListener('click',closeMessageActionPanel);
+        const addAction=(label,cls,fn)=>{const b=document.createElement('button');b.type='button';b.textContent=label;if(cls)b.className=cls;b.addEventListener('click',e=>{e.stopPropagation();fn();});panel.appendChild(b);};
+        const place=()=>{
+            const r=bubble.getBoundingClientRect(), w=panel.offsetWidth||142, h=panel.offsetHeight||150;
+            let left=isMe ? r.left-w-9 : r.right+9;
+            if(left<8) left=Math.max(8,Math.min(window.innerWidth-w-8,r.right+9));
+            if(left+w>window.innerWidth-8) left=Math.max(8,r.left-w-9);
+            let top=Math.max(10,Math.min(window.innerHeight-h-10,r.top+(r.height-h)/2));
+            panel.style.left=left+'px';panel.style.top=top+'px';
+        };
+        addAction('↩  Reply','',()=>{closeMessageActionPanel();setReplyTarget(data,key);});
+        addAction('☺  Reaction','',()=>{
+            panel.innerHTML='';panel.classList.add('reaction-picker');
+            const popular=document.createElement('div');popular.className='reaction-picker-title';popular.textContent='TRENDING';panel.appendChild(popular);
+            const popularGrid=document.createElement('div');popularGrid.className='reaction-emoji-grid';panel.appendChild(popularGrid);
+            const allTitle=document.createElement('div');allTitle.className='reaction-picker-title';allTitle.textContent='ALL EMOJI';panel.appendChild(allTitle);
+            const allGrid=document.createElement('div');allGrid.className='reaction-emoji-grid';panel.appendChild(allGrid);
+            const top=['❤️','😂','🔥','👍','😍','🥰','🙏','😭','🤣','✨','👏','😎','💯','🥳'];
+            const all=['😀','😃','😄','😁','😆','😅','😂','🤣','🥲','😊','😇','🙂','🙃','😉','😍','🥰','😘','😋','😎','🤩','🥳','😭','😢','😡','🤔','🤯','😴','🤗','🤝','🙏','👏','👍','👎','❤️','🧡','💛','💚','💙','💜','🖤','🤍','💔','🔥','✨','🎉','💯','💪','🌹','⭐','🙌','👌','🤌','😮','🥺','😱','🤫','🤭','🫡','🫶','💀','👀','🍀','☀️','🌈'];
+            const choose=emoji=>{db.ref('chat_messages/'+key+'/reactions/'+myUserId).set(emoji).catch(error=>showGlassDialog({title:'रिएक्शन नहीं भेजा गया',message:'रिएक्शन सेव नहीं हो पाया: '+error.message,confirmText:'ठीक है'}));closeMessageActionPanel();};
+            top.forEach(e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.addEventListener('click',()=>choose(e));popularGrid.appendChild(b);});
+            all.forEach(e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.addEventListener('click',()=>choose(e));allGrid.appendChild(b);});
+            place();
+        });
+        addAction('🗑  Delete for me','action-delete',()=>{
+            hiddenMessageSet.add(key);saveHiddenMessageIds();
+            if(renderedMessages[key]){renderedMessages[key].remove();delete renderedMessages[key];}
+            closeMessageActionPanel();
+        });
+        place();
+        window.addEventListener('resize',closeMessageActionPanel,{once:true});
+        window.addEventListener('scroll',closeMessageActionPanel,{once:true,capture:true});
+    }
+
     function renderSingleMessage(data, key) {
         if (isMessageHiddenOnThisDevice(key)) return;
         if (data && data.effect) {
@@ -1154,18 +1213,6 @@
 
         const reactionBar = document.createElement('div');
         reactionBar.className = 'message-reactions';
-        ['❤️'].forEach(emoji => {
-            const reactionButton = document.createElement('button');
-            reactionButton.type = 'button';
-            reactionButton.textContent = emoji;
-            reactionButton.title = 'React with ' + emoji;
-            reactionButton.addEventListener('click', event => {
-                event.stopPropagation();
-                db.ref('chat_messages/' + key + '/reactions/' + myUserId).set(emoji)
-                    .catch(error => showGlassDialog({title:'रिएक्शन नहीं भेजा गया',message:'रिएक्शन सेव नहीं हो पाया: '+error.message,confirmText:'ठीक है'}));
-            });
-            reactionBar.appendChild(reactionButton);
-        });
         const reactionSummary = document.createElement('span');
         reactionSummary.className = 'message-reaction-summary';
         reactionBar.appendChild(reactionSummary);
@@ -1175,57 +1222,28 @@
         messagesContainer.appendChild(bubble);
         renderedMessages[key] = bubble;
 
-        if (!isMe) {
-            let pointerStartX = 0, pointerStartY = 0, longPressTimer = null, didLongPress = false;
-            const clearLongPress = () => { if (longPressTimer) clearTimeout(longPressTimer); longPressTimer = null; };
-            const showMessageActions = () => {
-                let menu = bubble.querySelector('.message-action-pop');
-                if (menu) menu.remove();
-                menu = document.createElement('div');
-                menu.className = 'message-action-pop';
-                const replyButton = document.createElement('button');
-                replyButton.type = 'button';
-                replyButton.textContent = '↩ Reply';
-                replyButton.addEventListener('click', event => {
-                    event.stopPropagation();
-                    menu.remove();
-                    setReplyTarget(data, key);
-                });
-                menu.appendChild(replyButton);
-                bubble.appendChild(menu);
-                setTimeout(() => { if (menu.isConnected) menu.remove(); }, 3500);
-            };
-            bubble.addEventListener('pointerdown', event => {
-                pointerStartX = event.clientX;
-                pointerStartY = event.clientY;
-                didLongPress = false;
-                clearLongPress();
-                longPressTimer = setTimeout(() => {
-                    didLongPress = true;
-                    showMessageActions();
-                }, 520);
-            });
-            bubble.addEventListener('pointermove', event => {
-                const dx = Math.abs(event.clientX - pointerStartX);
-                const dy = Math.abs(event.clientY - pointerStartY);
-                if (dx > 12 || dy > 12) clearLongPress();
-            });
-            bubble.addEventListener('pointerup', event => {
-                clearLongPress();
-                const dx = event.clientX - pointerStartX;
-                const dy = Math.abs(event.clientY - pointerStartY);
-                if (!didLongPress && dx > 42 && dy < 70) {
-                    bubble.classList.add('reply-hint');
-                    setReplyTarget(data, key);
-                    setTimeout(() => bubble.classList.remove('reply-hint'), 350);
-                }
-            });
-            bubble.addEventListener('pointercancel', clearLongPress);
-            bubble.addEventListener('contextmenu', event => {
-                event.preventDefault();
-                showMessageActions();
-            });
-        }
+        let pointerStartX = 0, pointerStartY = 0, longPressTimer = null, didLongPress = false;
+        const clearLongPress = () => { if (longPressTimer) clearTimeout(longPressTimer); longPressTimer = null; };
+        const showMessageActions = () => openMessageActionPanel(bubble, data, key, isMe);
+        bubble.addEventListener('pointerdown', event => {
+            if (event.target.closest('button')) return;
+            pointerStartX = event.clientX; pointerStartY = event.clientY; didLongPress = false;
+            clearLongPress();
+            longPressTimer = setTimeout(() => { didLongPress = true; showMessageActions(); }, 520);
+        });
+        bubble.addEventListener('pointermove', event => {
+            if (Math.abs(event.clientX-pointerStartX)>12 || Math.abs(event.clientY-pointerStartY)>12) clearLongPress();
+        });
+        bubble.addEventListener('pointerup', event => {
+            clearLongPress();
+            const dx=event.clientX-pointerStartX, dy=Math.abs(event.clientY-pointerStartY);
+            if (!didLongPress && !isMe && dx>42 && dy<70) {
+                bubble.classList.add('reply-hint'); setReplyTarget(data,key);
+                setTimeout(()=>bubble.classList.remove('reply-hint'),350);
+            }
+        });
+        bubble.addEventListener('pointercancel', clearLongPress);
+        bubble.addEventListener('contextmenu', event => { event.preventDefault(); showMessageActions(); });
 
         const ownStatus = bubble.querySelector('.message-status');
         if (ownStatus) updateMessageTick(ownStatus, !!data.isSeen);
