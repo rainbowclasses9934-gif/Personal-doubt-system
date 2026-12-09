@@ -923,7 +923,7 @@
 
     function activatePairRoom(pair) {
         if (!pair || activePairId === pair.id) {
-            if (pair) showRoomNotice('यह पेयर चैट पहले से खुली है: ' + pair.label);
+            if (pair) showRoomNotice('Already activate: ' + pair.label);
             return;
         }
         if (typingClearTimer) clearTimeout(typingClearTimer);
@@ -937,7 +937,7 @@
         chatInput.placeholder = 'Message in ' + pair.label + '…';
         bindMessageRoom();
         bindTypingRoom();
-        showRoomNotice('पेयर चैट सक्रिय: ' + pair.label);
+        showRoomNotice('Activate: ' + pair.label);
     }
 
     function showRoomNotice(message) {
