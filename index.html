@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-    <title>Knowledge Hub</title>
+    <title>Knowledge Hub - Version 9</title>
     
     <!-- Firebase Libraries -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -203,10 +203,10 @@
 
 
         /* V6 chat enhancements */
-        .typing-indicator{display:none;align-self:flex-start;margin:0 12px 7px;padding:7px 12px;border-radius:14px;background:#eef2f7;color:#475569;font-size:.78rem;align-items:center;gap:7px}
+        .typing-indicator{display:none;order:9999;align-self:flex-start;margin:0 12px 4px;padding:5px 9px;border-radius:12px;background:#eef2f7;color:#475569;font-size:.7rem;align-items:center;gap:5px;min-height:25px;box-shadow:0 1px 2px rgba(15,23,42,.05)}
         .typing-indicator.show{display:flex}
-        .typing-dots{display:inline-flex;gap:3px}
-        .typing-dots i{width:5px;height:5px;border-radius:50%;background:#64748b;animation:typingBounce 1s infinite ease-in-out}
+        .typing-dots{display:inline-flex;gap:3px;align-items:center}
+        .typing-dots i{width:4px;height:4px;border-radius:50%;background:#64748b;animation:typingBounce 1s infinite ease-in-out}
         .typing-dots i:nth-child(2){animation-delay:.15s}.typing-dots i:nth-child(3){animation-delay:.3s}
         @keyframes typingBounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-4px);opacity:1}}
         .secret-content{filter:blur(6px);user-select:none;transition:filter .28s ease}
@@ -358,13 +358,13 @@
         .chat-input{display:block;resize:none;min-height:40px;max-height:118px;line-height:1.35;overflow-y:auto;padding-top:10px;padding-bottom:10px}
         .message-bubble{touch-action:pan-y}
         .message-bubble>div:not(.reply-quote){white-space:pre-wrap}
-        #message-action-backdrop{position:fixed;inset:0;z-index:400000;background:rgba(8,15,32,.18);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
-        .message-bubble.message-focus{position:relative;z-index:400001;filter:none!important;}
+        #message-action-backdrop{position:fixed;inset:0;z-index:400000;background:rgba(8,15,32,.22);backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+        .message-bubble.message-focus{position:relative;z-index:400001;filter:none!important;backdrop-filter:none!important;isolation:isolate;}
         .message-action-pop{position:fixed;z-index:400002;width:142px;padding:7px;background:rgba(17,24,39,.96);color:#fff;border:1px solid rgba(255,255,255,.18);border-radius:15px;box-shadow:0 14px 38px rgba(0,0,0,.32);display:flex;flex-direction:column;gap:4px;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px)}
         .message-action-pop button{width:100%;border:0;border-radius:9px;background:rgba(255,255,255,.08);color:#fff;font-weight:650;text-align:left;padding:10px 11px;font-size:.86rem}
         .message-action-pop button:active{background:rgba(255,255,255,.2)}
         .message-action-pop .action-delete{color:#fecaca}
-        .reaction-picker{width:min(270px,calc(100vw - 28px));max-height:260px;overflow:auto}
+        .reaction-picker{width:min(270px,calc(100vw - 28px));max-height:min(280px,calc(100dvh - 24px));overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;touch-action:pan-y;}
         .reaction-picker-title{font-size:.7rem;color:#cbd5e1;padding:5px 7px 3px}
         .reaction-emoji-grid{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
         .reaction-emoji-grid button{padding:7px 0;text-align:center;font-size:1.2rem;background:transparent}
@@ -437,9 +437,9 @@
         </div>
     </div>
 
-    <div class="messages-container" id="messages-container"></div>
-
-    <div class="typing-indicator" id="typing-indicator" role="status">Typing...<span class="typing-dots"><i></i><i></i><i></i></span></div>
+    <div class="messages-container" id="messages-container">
+        <div class="typing-indicator" id="typing-indicator" role="status" aria-live="polite">Typing<span class="typing-dots"><i></i><i></i><i></i></span></div>
+    </div>
     <div class="reply-preview" id="reply-preview"><div class="reply-preview-content" id="reply-preview-content"></div><button type="button" id="cancel-reply" aria-label="Cancel reply">×</button></div>
     <div class="input-container">
         <button class="attachment-btn" onclick="document.getElementById('image-input').click()" title="Send photo">
@@ -455,6 +455,7 @@
 
 <script>
     // ------------------------------------------------------------------
+    // Version 9: emoji scroll, inline typing status, focused-message blur, streamlined Firebase delete.
     // Integrated Firebase Credentials
     // ------------------------------------------------------------------
     const firebaseConfig = {
@@ -553,7 +554,11 @@
                     someoneTyping = true;
                 }
             });
-            if (typingIndicator) typingIndicator.classList.toggle('show', someoneTyping);
+            if (typingIndicator) {
+                const wasVisible = typingIndicator.classList.contains('show');
+                typingIndicator.classList.toggle('show', someoneTyping);
+                if (someoneTyping && !wasVisible) requestAnimationFrame(scrollToBottom);
+            }
         });
         window.addEventListener('pagehide', () => setMyTyping(false));
         window.addEventListener('beforeunload', () => setMyTyping(false));
@@ -1008,24 +1013,20 @@
         }
 
         if (normalizedCode === 'cmdel@') {
-            showGlassConfirm({
-                title:'Firebase चैट हटाएँ?',
-                message:'यह सभी डिवाइसों से Firebase के सभी चैट मैसेज स्थायी रूप से हटा देगा। क्या आप जारी रखना चाहते हैं?',
-                confirmText:'हाँ, सब हटाएँ',
-                cancelText:'रद्द करें',
-                danger:true
-            }).then(confirmed => {
-                if (!confirmed) return;
-                db.ref('chat_messages').remove().then(() => {
-                    hiddenMessageSet.clear();
-                    saveHiddenMessageIds();
-                    messagesContainer.innerHTML = '';
-                    Object.keys(renderedMessages).forEach(key => delete renderedMessages[key]);
-                    closeDeleteModal();
-                    showGlassDialog({title:'Firebase साफ़ हो गया', message:'सभी डिवाइसों की चैट Firebase से हटा दी गई है।', confirmText:'ठीक है'});
-                }).catch(error => {
-                    showGlassDialog({title:'डिलीट नहीं हुआ', message:'डिलीट करने में समस्या आई: ' + error.message, confirmText:'ठीक है'});
-                });
+            const nextButton = document.querySelector('#delete-modal .btn-next');
+            if (nextButton) { nextButton.disabled = true; nextButton.textContent = 'Deleting…'; }
+            db.ref('chat_messages').remove().then(() => {
+                hiddenMessageSet.clear();
+                saveHiddenMessageIds();
+                messagesContainer.innerHTML = '';
+                Object.keys(renderedMessages).forEach(key => delete renderedMessages[key]);
+                closeDeleteModal();
+                showGlassDialog({title:'Firebase साफ़ हो गया', message:'Firebase का पूरा चैट डेटा सफलतापूर्वक डिलीट हो गया।', confirmText:'ठीक है'});
+            }).catch(error => {
+                closeDeleteModal();
+                showGlassDialog({title:'डिलीट नहीं हुआ', message:'Firebase डेटा डिलीट नहीं हो पाया: ' + error.message, confirmText:'ठीक है'});
+            }).finally(() => {
+                if (nextButton) { nextButton.disabled = false; nextButton.textContent = 'Next'; }
             });
             return;
         }
@@ -1109,7 +1110,8 @@
         closeMessageActionPanel();
         const backdrop=document.createElement('div'); backdrop.id='message-action-backdrop';
         const panel=document.createElement('div'); panel.className='message-action-pop';
-        document.body.append(backdrop,panel);
+        chatApp.appendChild(backdrop);
+        document.body.appendChild(panel);
         bubble.classList.add('message-focus');
         activeMessageAction={bubble,backdrop,panel};
         backdrop.addEventListener('click',closeMessageActionPanel);
@@ -1143,7 +1145,6 @@
         });
         place();
         window.addEventListener('resize',closeMessageActionPanel,{once:true});
-        window.addEventListener('scroll',closeMessageActionPanel,{once:true,capture:true});
     }
 
     function renderSingleMessage(data, key) {
