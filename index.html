@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
-    <title>Rainbow Classes Chat - Version 11</title>
+    <title>Rainbow Classes Chat - Version 12</title>
     
     <!-- Firebase Libraries -->
     <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
@@ -679,9 +679,59 @@ html, body {
     }
 }
 
+
+/* VERSION 12 — floating WhatsApp-style composer and message selection */
+#chat-app { overflow: hidden; }
+.messages-container { padding-bottom: 112px; }
+.input-container {
+    position: relative; z-index: 20; flex-shrink: 0;
+    min-height: 78px; padding: 10px 12px max(12px, env(safe-area-inset-bottom));
+    gap: 9px; background: transparent !important; border: 0 !important;
+    box-shadow: none !important; backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+}
+.input-container .attachment-btn, .input-container .chat-input, .input-container .send-btn {
+    box-shadow: 0 7px 22px rgba(27,39,82,.16), 0 1px 4px rgba(27,39,82,.07);
+}
+.input-container .attachment-btn { background: rgba(255,255,255,.97); border: 1px solid rgba(225,231,242,.95); }
+.input-container .chat-input { background: rgba(255,255,255,.98); border: 1px solid rgba(225,231,242,.95); }
+.input-container .chat-input:focus { background: #fff; }
+.input-container .send-btn { flex-shrink: 0; }
+.selection-toolbar {
+    display:none; align-items:center; gap:7px; padding:9px 12px;
+    background:rgba(255,255,255,.96); border-bottom:1px solid #e5eaf3;
+    box-shadow:0 5px 16px rgba(25,39,84,.07); z-index:12;
+}
+.selection-toolbar.show { display:flex; }
+.selection-toolbar span { flex:1; min-width:0; color:#273454; font-weight:800; font-size:.86rem; }
+.selection-toolbar button { border:0; border-radius:10px; padding:9px 10px; background:#eef1ff; color:#4652c7; font-size:.78rem; font-weight:800; white-space:nowrap; }
+.selection-toolbar #delete-selected-messages { background:#fff0f1; color:#d7475c; }
+.message-bubble.is-selected { outline:3px solid #5966e8; outline-offset:2px; box-shadow:0 0 0 5px rgba(89,102,232,.13), 0 8px 20px rgba(30,43,82,.12); }
+.message-bubble.is-selected::after { content:'✓'; position:absolute; top:-9px; right:-8px; width:23px; height:23px; display:grid; place-items:center; border-radius:50%; background:#5661df; color:#fff; font-size:13px; font-weight:900; box-shadow:0 2px 8px rgba(40,50,130,.3); }
+.message-delete-choice { position:fixed; inset:0; z-index:500000; display:none; align-items:center; justify-content:center; padding:22px; background:rgba(10,17,39,.48); backdrop-filter:blur(9px); -webkit-backdrop-filter:blur(9px); }
+.message-delete-choice.show { display:flex; }
+.message-delete-card { width:min(100%,340px); padding:22px; border:1px solid rgba(255,255,255,.75); border-radius:22px; background:linear-gradient(150deg,#fff,#f1f5ff); box-shadow:0 22px 65px rgba(7,15,42,.3); display:flex; flex-direction:column; gap:10px; }
+.message-delete-card h3 { text-align:center; color:#1c2948; font-size:1.08rem; }
+.message-delete-card p { text-align:center; color:#71809b; font-size:.85rem; line-height:1.45; margin-bottom:4px; }
+.message-delete-card button { min-height:44px; border:0; border-radius:12px; font-weight:800; background:#eef1ff; color:#4652c7; }
+.message-delete-card #delete-for-everyone-choice { background:#fff0f1; color:#d7475c; }
+.message-delete-card #cancel-delete-choice { background:#edf0f5; color:#566176; }
+@media (max-width:390px) { .selection-toolbar { gap:5px; padding-inline:8px; } .selection-toolbar button { padding:8px 7px; font-size:.72rem; } }
+
     </style>
 </head>
 <body>
+
+<!-- Message delete choice modal -->
+<div id="message-delete-choice" class="message-delete-choice" role="dialog" aria-modal="true" aria-labelledby="message-delete-title">
+    <div class="message-delete-card">
+        <h3 id="message-delete-title">Delete messages?</h3>
+        <p id="message-delete-description">Choose where to delete these messages.</p>
+        <button type="button" id="delete-for-me-choice">Delete for me</button>
+        <button type="button" id="delete-for-everyone-choice">Delete for everyone</button>
+        <button type="button" id="cancel-delete-choice">Cancel</button>
+    </div>
+</div>
 
 <!-- Custom Delete Modal -->
 <div id="delete-modal">
@@ -725,7 +775,7 @@ html, body {
         <h2><span class="status-dot"></span>Your chat</h2>
         <div class="header-actions">
         <button class="google-search-btn" type="button" onclick="openGoogleSearch()" title="Open Google Search" aria-label="Google Search"><span class="google-g">G</span><span>Google</span></button>
-        <button class="delete-all-btn" onclick="openDeleteModal()" title="Delete all doubt">
+        <button class="delete-all-btn" onclick="openMessageDeleteChoice(selectedMessageKeys.size ? Array.from(selectedMessageKeys) : null)" title="Delete messages">
             <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <polyline points="3 6 5 6 21 6"></polyline>
                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
@@ -734,6 +784,13 @@ html, body {
             </svg>
         </button>
         </div>
+    </div>
+
+    <div class="selection-toolbar" id="selection-toolbar" aria-live="polite">
+        <span id="selection-count">0 selected</span>
+        <button type="button" id="select-all-messages">Select all</button>
+        <button type="button" id="cancel-message-selection">Cancel</button>
+        <button type="button" id="delete-selected-messages" aria-label="Delete selected messages">Delete</button>
     </div>
 
     <div class="messages-container" id="messages-container">
@@ -826,6 +883,10 @@ html, body {
     try { hiddenMessageIds = JSON.parse(localStorage.getItem(hiddenMessagesKey) || '[]'); } catch (_) {}
     const hiddenMessageSet = new Set(hiddenMessageIds);
     let activeReply = null;
+    const selectedMessageKeys = new Set();
+    let pendingDeleteKeys = null; // null means the whole active Firebase room
+    const selectionToolbar = document.getElementById('selection-toolbar');
+    const selectionCount = document.getElementById('selection-count');
 
     let typingClearTimer = null;
     let lastTypingWrite = 0;
@@ -885,6 +946,26 @@ html, body {
         window.addEventListener('beforeunload', () => setMyTyping(false));
     }
 
+
+    function updateSelectionToolbar() {
+        const count = selectedMessageKeys.size;
+        selectionToolbar.classList.toggle('show', count > 0);
+        selectionCount.textContent = count + ' selected';
+        Object.entries(renderedMessages).forEach(([key, bubble]) => bubble.classList.toggle('is-selected', selectedMessageKeys.has(key)));
+    }
+    function toggleMessageSelection(key) {
+        if (!renderedMessages[key]) return;
+        if (selectedMessageKeys.has(key)) selectedMessageKeys.delete(key);
+        else selectedMessageKeys.add(key);
+        updateSelectionToolbar();
+    }
+    function clearMessageSelection() { selectedMessageKeys.clear(); updateSelectionToolbar(); }
+    document.getElementById('select-all-messages').addEventListener('click', () => {
+        Object.keys(renderedMessages).forEach(key => selectedMessageKeys.add(key));
+        updateSelectionToolbar();
+    });
+    document.getElementById('cancel-message-selection').addEventListener('click', clearMessageSelection);
+    document.getElementById('delete-selected-messages').addEventListener('click', () => openMessageDeleteChoice(Array.from(selectedMessageKeys)));
 
     function saveHiddenMessageIds() {
         try { localStorage.setItem(hiddenMessagesKey, JSON.stringify(Array.from(hiddenMessageSet))); } catch (_) {}
@@ -1212,6 +1293,8 @@ html, body {
     }
 
     function clearRoomMessages() {
+        selectedMessageKeys.clear();
+        updateSelectionToolbar();
         Object.keys(renderedMessages).forEach(key => {
             if (renderedMessages[key]) renderedMessages[key].remove();
             delete renderedMessages[key];
@@ -1353,56 +1436,94 @@ html, body {
         deleteModalOpen = true;
         history.pushState({cmModal:'delete'}, '', location.href);
         document.getElementById('delete-modal').style.display = 'flex';
-        document.getElementById('delete-code-input').value = '';
-        document.getElementById('delete-code-input').focus();
+        const title = document.querySelector('#delete-modal h3');
+        const input = document.getElementById('delete-code-input');
+        if (title) title.textContent = 'Delete for everyone';
+        input.value = '';
+        input.placeholder = 'Enter existing delete code';
+        input.focus();
     }
 
     function closeDeleteModal() {
         document.getElementById('delete-modal').style.display = 'none';
         const wasOpen = deleteModalOpen;
         deleteModalOpen = false;
-        if (wasOpen && !handlingPopState) {
-            skipNextPop = true;
-            history.back();
-        }
+        if (wasOpen && !handlingPopState) { skipNextPop = true; history.back(); }
     }
 
     document.getElementById('delete-code-input').addEventListener('keydown', event => {
         if (event.key === 'Enter') { event.preventDefault(); executeDelete(); }
     });
 
+    function openMessageDeleteChoice(keys) {
+        pendingDeleteKeys = Array.isArray(keys) ? keys.slice() : null;
+        const choice = document.getElementById('message-delete-choice');
+        const title = document.getElementById('message-delete-title');
+        const description = document.getElementById('message-delete-description');
+        const count = pendingDeleteKeys ? pendingDeleteKeys.length : Object.keys(renderedMessages).length;
+        title.textContent = pendingDeleteKeys ? 'Delete selected messages?' : 'Delete chat messages?';
+        description.textContent = pendingDeleteKeys
+            ? count + ' message(s) selected. Choose where to delete them.'
+            : 'Delete the messages currently loaded on this device, or clear the full Firebase chat for everyone.';
+        choice.classList.add('show');
+    }
+    function closeMessageDeleteChoice() { document.getElementById('message-delete-choice').classList.remove('show'); }
+    function hideMessagesForMe(keys) {
+        const targets = Array.isArray(keys) ? keys : Object.keys(renderedMessages);
+        targets.forEach(key => {
+            hiddenMessageSet.add(key);
+            if (renderedMessages[key]) { renderedMessages[key].remove(); delete renderedMessages[key]; }
+            selectedMessageKeys.delete(key);
+        });
+        saveHiddenMessageIds();
+        updateSelectionToolbar();
+        closeMessageDeleteChoice();
+        showGlassDialog({title:'Deleted for me', message:'ये मैसेज केवल इस डिवाइस से हटाए गए हैं। दूसरे डिवाइस और Firebase में सुरक्षित रहेंगे।', confirmText:'ठीक है'});
+    }
+    document.getElementById('delete-for-me-choice').addEventListener('click', () => hideMessagesForMe(pendingDeleteKeys));
+    document.getElementById('delete-for-everyone-choice').addEventListener('click', () => {
+        closeMessageDeleteChoice();
+        openDeleteModal();
+    });
+    document.getElementById('cancel-delete-choice').addEventListener('click', () => { closeMessageDeleteChoice(); pendingDeleteKeys = null; });
+    document.getElementById('message-delete-choice').addEventListener('click', event => {
+        if (event.target.id === 'message-delete-choice') { closeMessageDeleteChoice(); pendingDeleteKeys = null; }
+    });
+
     function executeDelete() {
-        const rawCode = document.getElementById('delete-code-input').value.trim();
-        const normalizedCode = rawCode.toLowerCase();
-
-        if (normalizedCode === 'cmdel') {
-            Object.keys(renderedMessages).forEach(key => hiddenMessageSet.add(key));
-            saveHiddenMessageIds();
-            clearRoomMessages();
-            closeDeleteModal();
-            showGlassDialog({title:'इस डिवाइस से हटाया गया', message:'मैसेज केवल इस डिवाइस पर छिपाए गए हैं। Firebase और दूसरे डिवाइसों पर चैट सुरक्षित है।', confirmText:'ठीक है'});
+        const rawCode = document.getElementById('delete-code-input').value.trim().toLowerCase();
+        const nextButton = document.querySelector('#delete-modal .btn-next');
+        if (rawCode !== 'cmdel@') {
+            showGlassDialog({title:'गलत पासवर्ड', message:'Delete for everyone के लिए वही पुराना delete code डालें।', confirmText:'फिर कोशिश करें'});
             return;
         }
-
-        if (normalizedCode === 'cmdel@') {
-            const nextButton = document.querySelector('#delete-modal .btn-next');
-            if (nextButton) { nextButton.disabled = true; nextButton.textContent = 'Deleting…'; }
-            db.ref(currentMessagesPath()).remove().then(() => {
-                hiddenMessageSet.clear();
+        if (nextButton) { nextButton.disabled = true; nextButton.textContent = 'Deleting…'; }
+        const targetKeys = pendingDeleteKeys ? pendingDeleteKeys.slice() : null;
+        const deletion = targetKeys
+            ? Promise.all(targetKeys.map(key => db.ref(currentMessagesPath() + '/' + key).remove()))
+            : db.ref(currentMessagesPath()).remove();
+        deletion.then(() => {
+            if (targetKeys) {
+                targetKeys.forEach(key => {
+                    hiddenMessageSet.delete(key);
+                    if (renderedMessages[key]) renderedMessages[key].remove();
+                    delete renderedMessages[key];
+                    selectedMessageKeys.delete(key);
+                });
                 saveHiddenMessageIds();
-                clearRoomMessages();
-                closeDeleteModal();
-                showGlassDialog({title:'चैट डेटा साफ़ हो गया', message:'वर्तमान चैट रूम का Firebase डेटा सफलतापूर्वक डिलीट हो गया।', confirmText:'ठीक है'});
-            }).catch(error => {
-                closeDeleteModal();
-                showGlassDialog({title:'डिलीट नहीं हुआ', message:'वर्तमान चैट का Firebase डेटा डिलीट नहीं हो पाया: ' + error.message, confirmText:'ठीक है'});
-            }).finally(() => {
-                if (nextButton) { nextButton.disabled = false; nextButton.textContent = 'Next'; }
-            });
-            return;
-        }
-
-        showGlassDialog({title:'गलत पासवर्ड', message:'डिलीट कोड सही नहीं है। कृपया दोबारा जाँचें।', confirmText:'फिर कोशिश करें'});
+                updateSelectionToolbar();
+            } else {
+                hiddenMessageSet.clear(); saveHiddenMessageIds(); clearRoomMessages(); clearMessageSelection();
+            }
+            pendingDeleteKeys = null;
+            closeDeleteModal();
+            showGlassDialog({title:'Deleted for everyone', message:'चुने गए मैसेज Firebase से हटा दिए गए हैं।', confirmText:'ठीक है'});
+        }).catch(error => {
+            closeDeleteModal();
+            showGlassDialog({title:'डिलीट नहीं हुआ', message:'Firebase से मैसेज डिलीट नहीं हो पाए: ' + error.message, confirmText:'ठीक है'});
+        }).finally(() => {
+            if (nextButton) { nextButton.disabled = false; nextButton.textContent = 'Next'; }
+        });
     }
 
     // ------------------------------------------------------------------
@@ -1436,6 +1557,8 @@ html, body {
             const key = snapshot.key;
             if (renderedMessages[key]) renderedMessages[key].remove();
             delete renderedMessages[key];
+            selectedMessageKeys.delete(key);
+            updateSelectionToolbar();
         });
     }
 
@@ -1509,11 +1632,8 @@ html, body {
             all.forEach(e=>{const b=document.createElement('button');b.type='button';b.textContent=e;b.addEventListener('click',()=>choose(e));allGrid.appendChild(b);});
             place();
         });
-        addAction('🗑  Delete for me','action-delete',()=>{
-            hiddenMessageSet.add(key);saveHiddenMessageIds();
-            if(renderedMessages[key]){renderedMessages[key].remove();delete renderedMessages[key];}
-            closeMessageActionPanel();
-        });
+        addAction('☑  Select','',()=>{ closeMessageActionPanel(); toggleMessageSelection(key); });
+        addAction('🗑  Delete','action-delete',()=>{ closeMessageActionPanel(); openMessageDeleteChoice([key]); });
         place();
         window.addEventListener('resize',closeMessageActionPanel,{once:true});
     }
@@ -1598,6 +1718,7 @@ html, body {
         const clearLongPress = () => { if (longPressTimer) clearTimeout(longPressTimer); longPressTimer = null; };
         const showMessageActions = () => openMessageActionPanel(bubble, data, key, isMe);
         bubble.addEventListener('pointerdown', event => {
+            if (selectedMessageKeys.size) return;
             if (event.target.closest('button')) return;
             pointerStartX = event.clientX; pointerStartY = event.clientY; didLongPress = false;
             clearLongPress();
@@ -1608,6 +1729,7 @@ html, body {
         });
         bubble.addEventListener('pointerup', event => {
             clearLongPress();
+            if (selectedMessageKeys.size) { toggleMessageSelection(key); return; }
             const dx=event.clientX-pointerStartX, dy=Math.abs(event.clientY-pointerStartY);
             if (!didLongPress && !isMe && dx>42 && dy<70) {
                 bubble.classList.add('reply-hint'); setReplyTarget(data,key);
@@ -1615,7 +1737,7 @@ html, body {
             }
         });
         bubble.addEventListener('pointercancel', clearLongPress);
-        bubble.addEventListener('contextmenu', event => { event.preventDefault(); showMessageActions(); });
+        bubble.addEventListener('contextmenu', event => { event.preventDefault(); if (selectedMessageKeys.size) toggleMessageSelection(key); else showMessageActions(); });
 
         const ownStatus = bubble.querySelector('.message-status');
         if (ownStatus) updateMessageTick(ownStatus, !!data.isSeen);
