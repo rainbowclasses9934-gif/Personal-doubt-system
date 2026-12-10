@@ -842,6 +842,30 @@ html.rc-dark-mode body :is(.header-menu button,.profile-settings-close,.glass-ca
 html.rc-dark-mode body :is(.danger,.delete,.dangerous){color:#ffb8c3!important}
 html.rc-dark-mode body svg{color:inherit}
 html.rc-dark-mode body :is(.appearance-option span){background:#0d1728e8!important;color:#fff!important}
+
+/* Version 21: compact bottom controls and transparent note composer */
+#local-layer > .input-container {
+  min-height:60px!important;
+  padding:7px 12px max(4px, env(safe-area-inset-bottom))!important;
+  background:transparent!important;
+  background-image:none!important;
+  border:0!important;
+  box-shadow:none!important;
+  backdrop-filter:none!important;
+  -webkit-backdrop-filter:none!important;
+}
+#local-layer > .input-container .chat-input,
+#local-layer > .input-container .local-add-btn { margin-bottom:0!important; }
+#chat-app .input-container {
+  min-height:60px!important;
+  padding:7px 12px max(4px, env(safe-area-inset-bottom))!important;
+}
+#chat-app .messages-container { padding-bottom:94px!important; }
+@media(max-width:420px){
+  #local-layer > .input-container {padding:6px 10px max(4px, env(safe-area-inset-bottom))!important;}
+  #chat-app .input-container {padding:6px 10px max(4px, env(safe-area-inset-bottom))!important;}
+}
+
 </style>
 
 </head>
@@ -894,6 +918,7 @@ html.rc-dark-mode body :is(.appearance-option span){background:#0d1728e8!importa
 </div>
 <div class="layer-notification" id="layer-notification" role="status">Your chat activated</div>
 
+<!-- Version 21: Back navigation and composer spacing refinements -->
 <!-- Main Firebase Chat Layer -->
 <div class="chat-app real-chat-hidden" id="chat-app">
     <div class="chat-header">
@@ -1280,14 +1305,24 @@ html.rc-dark-mode body :is(.appearance-option span){background:#0d1728e8!importa
         const profileOverlay = document.getElementById('profile-settings-overlay');
         const headerMenu = document.getElementById('header-menu');
         const openAppearance = profileOverlay && profileOverlay.querySelector('.appearance-section.open');
-        // UI layers always consume Back before the underlying chat screen.
-        if (openAppearance) { openAppearance.classList.remove('open'); history.pushState({cmScreen:currentScreen}, '', location.href); return; }
+        // Close one visible layer per Back press, deepest layer first.
+        if (openAppearance) {
+            openAppearance.classList.remove('open');
+            history.pushState({cmUi:'profile',cmScreen:currentScreen}, '', location.href);
+            return;
+        }
         if (profileOverlay && profileOverlay.classList.contains('open')) {
             profileOverlay.classList.remove('open');
             profileOverlay.querySelectorAll('.appearance-section').forEach(x=>x.classList.remove('open'));
-            history.pushState({cmScreen:currentScreen}, '', location.href); return;
+            history.pushState({cmUi:'menu',cmScreen:currentScreen}, '', location.href);
+            return;
         }
-        if (headerMenu && headerMenu.classList.contains('open')) { headerMenu.classList.remove('open'); history.pushState({cmScreen:currentScreen}, '', location.href); return; }
+        if (headerMenu && headerMenu.classList.contains('open')) {
+            headerMenu.classList.remove('open');
+            headerMenu.setAttribute('aria-hidden','true');
+            history.pushState({cmScreen:currentScreen}, '', location.href);
+            return;
+        }
         const messageActionPanel = document.querySelector('.message-action-pop');
         if (messageActionPanel) { if (typeof closeMessageActionPanel === 'function') closeMessageActionPanel(); history.pushState({cmScreen:currentScreen}, '', location.href); return; }
         const deleteChoice = document.getElementById('message-delete-choice');
@@ -1298,6 +1333,7 @@ html.rc-dark-mode body :is(.appearance-option span){background:#0d1728e8!importa
         if (skipNextPop) { skipNextPop = false; history.pushState({cmScreen:currentScreen}, '', location.href); return; }
         if (currentScreen === 'real') { setScreen('local', false); history.pushState({cmScreen:'local'}, '', location.href); return; }
     });
+
 
     function openRealChat(pair) {
         if (!pair) return;
@@ -2040,10 +2076,10 @@ html.rc-dark-mode body :is(.appearance-option span){background:#0d1728e8!importa
  heading.setAttribute('role','button');
  heading.setAttribute('tabindex','0');
  heading.setAttribute('aria-label','Open chat settings');
- function openProfileSettings(){menu.classList.remove('open');overlay.classList.add('open');nameInput.value=state.name;renderEditAvatar();pushUiBack('profile');}
+ function openProfileSettings(){overlay.classList.add('open');nameInput.value=state.name;renderEditAvatar();pushUiBack('profile');}
  heading.addEventListener('click',openProfileSettings);
  heading.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();openProfileSettings();}});
- const more=$('header-more-btn'),menu=$('header-menu');more.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const opening=!menu.classList.contains('open');menu.classList.toggle('open',opening);if(opening){menu.setAttribute('aria-hidden','false');pushUiBack('menu');}else menu.setAttribute('aria-hidden','true');});document.addEventListener('click',e=>{if(!e.target.closest('.header-menu-wrap')){menu.classList.remove('open');menu.setAttribute('aria-hidden','true');}});
+ const more=$('header-more-btn'),menu=$('header-menu');more.addEventListener('click',e=>{e.preventDefault();e.stopPropagation();const opening=!menu.classList.contains('open');menu.classList.toggle('open',opening);if(opening){menu.setAttribute('aria-hidden','false');pushUiBack('menu');}else menu.setAttribute('aria-hidden','true');});document.addEventListener('click',e=>{if(!e.target.closest('.header-menu-wrap')&&!overlay.contains(e.target)){menu.classList.remove('open');menu.setAttribute('aria-hidden','true');}});
  $('header-profile-action').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openProfileSettings();});
  $('header-delete-action').addEventListener('click',()=>{menu.classList.remove('open');openMessageDeleteChoice(selectedMessageKeys.size?Array.from(selectedMessageKeys):null)});
 })();
