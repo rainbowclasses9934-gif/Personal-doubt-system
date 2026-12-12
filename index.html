@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, interactive-widget=resizes-content">
+    <title>Rainbow Classes Chat - Version 19</title>
+    
+    <!-- Firebase Libraries -->
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.8.0/firebase-database-compat.js"></script>
+
+        <link rel="stylesheet" href="style.css">
+
+
+
+
+
+
+
+
+</head>
+<body>
+
+<!-- Message delete choice modal -->
+<div id="message-delete-choice" class="message-delete-choice" role="dialog" aria-modal="true" aria-labelledby="message-delete-title">
+    <div class="message-delete-card">
+        <h3 id="message-delete-title">Delete messages?</h3>
+        <p id="message-delete-description">Choose where to delete these messages.</p>
+        <button type="button" id="delete-for-me-choice">Delete for me</button>
+        <button type="button" id="delete-for-everyone-choice">Delete for everyone</button>
+        <button type="button" id="cancel-delete-choice">Cancel</button>
+    </div>
+</div>
+
+<!-- Custom Delete Modal -->
+<div id="delete-modal">
+    <div class="modal-content">
+        <h3>Delete Chat</h3>
+        <input type="password" id="delete-code-input" class="auth-input" placeholder="Enter delete code" autocomplete="new-password" autocorrect="off" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true">
+        <div class="modal-btn-group">
+            <button class="btn-cancel" onclick="closeDeleteModal()">Cancel</button>
+            <button class="btn-next" onclick="executeDelete()">Next</button>
+        </div>
+    </div>
+</div>
+
+
+
+<div class="glass-overlay" id="glass-overlay" aria-modal="true" role="dialog">
+  <div class="glass-dialog">
+    <h3 id="glass-title">Notice</h3>
+    <p id="glass-message"></p>
+    <input id="glass-input" type="text" style="display:none" autocomplete="new-password" autocorrect="off" spellcheck="false">
+    <div class="glass-actions" id="glass-actions"></div>
+  </div>
+</div>
+
+<!-- Local-only first layer -->
+<div class="local-layer" id="local-layer">
+  <div class="chat-header"><h2><span class="status-dot"></span>Save Your Personal Doubt 🤯 or Note 📝</h2></div>
+  <div class="messages-container local-messages" id="local-messages"></div>
+  <div class="input-container">
+    <textarea id="local-chat-input" class="chat-input" placeholder="Type your doubt or Note…" rows="1" autocomplete="new-password" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></textarea>
+    <button class="local-add-btn" id="local-send-btn" aria-label="Add doubt" title="Add doubt">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+    </button>
+  </div>
+</div>
+<div class="layer-notification" id="layer-notification" role="status">Your chat activated</div>
+
+<!-- Version 21: Back navigation and composer spacing refinements -->
+<!-- Main Firebase Chat Layer -->
+<div class="chat-app real-chat-hidden" id="chat-app">
+    <div class="chat-header">
+        <h2 class="profile-heading"><button type="button" id="profile-avatar" class="profile-avatar" aria-label="अपनी DP चुनें">Y</button><span id="profile-name" class="profile-name">Your chat</span></h2>
+        <div class="header-actions">
+        <div class="header-menu-wrap"><button class="header-more-btn" type="button" id="header-more-btn" aria-label="More options" title="More options"><svg width="20" height="24" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><circle cx="12" cy="5" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="12" cy="19" r="1.8"/></svg></button><div class="header-menu" id="header-menu"><button type="button" id="header-profile-action">👤 <span>Edit profile & appearance</span></button><button type="button" class="danger" id="header-delete-action">🧹 <span>Clear MSG</span></button></div></div>
+        </div>
+    </div>
+
+    <div class="selection-toolbar" id="selection-toolbar" aria-live="polite">
+        <span id="selection-count">0 selected</span>
+        <button type="button" id="select-all-messages">Select all</button>
+        <button type="button" id="cancel-message-selection">Cancel</button>
+        <button type="button" id="delete-selected-messages" aria-label="Delete selected messages">Delete</button>
+    </div>
+
+    <div class="messages-container" id="messages-container">
+        <div class="typing-indicator" id="typing-indicator" role="status" aria-live="polite">Typing<span class="typing-dots"><i></i><i></i><i></i></span></div>
+    </div>
+    <div class="reply-preview" id="reply-preview"><div class="reply-preview-content" id="reply-preview-content"></div><button type="button" id="cancel-reply" aria-label="Cancel reply">×</button></div>
+    <div class="input-container">
+        <button class="attachment-btn" onclick="document.getElementById('image-input').click()" title="Send photo">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="2" ry="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+        </button>
+        <input type="file" id="image-input" accept="image/jpeg,image/png" onchange="handleImageUpload(event)">
+        <textarea id="chat-input" class="chat-input" placeholder="Type a message…" rows="1" autocomplete="new-password" autocorrect="off" autocapitalize="sentences" spellcheck="false" data-lpignore="true" data-1p-ignore="true" data-bwignore="true"></textarea>
+        <button class="send-btn" id="send-message-btn" onclick="sendMessage()" onpointerdown="event.preventDefault()">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="22" y1="2" x2="11" y2="13"/><polygon points="22 2 15 22 11 13 2 9 22 2"/></svg>
+        </button>
+    </div>
+</div>
+
+<script src="chat-core.js"></script>
+
+<script src="appearance-settings.js"></script>
+</body>
+</html>
+
