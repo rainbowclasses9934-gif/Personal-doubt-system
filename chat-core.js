@@ -51,7 +51,7 @@
     // Add future pairs here: every alias in a pair opens the same Firebase room.
     const PAIR_CODE_MAP = {
         '@cmmsg': { id: 'pair_cmmsg_kk10' },
-        '@kk10': { id: 'pair_cmmsg_kk10' }
+        '@kk10': { id: 'pair_cmmsg_kk10' },
         '@pk156': { id: 'pair_pk156_pk157' },
         '@pk157': { id: 'pair_pk156_pk157' }
     };
