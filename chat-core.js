@@ -1,4 +1,4 @@
-    // ------------------------------------------------------------------
+   // ------------------------------------------------------------------
     // Version 10: separate code-activated pair chats; Version 9 chat enhancements preserved.
     // Integrated Firebase Credentials
     // ------------------------------------------------------------------
@@ -383,7 +383,7 @@
         overlay.id = 'resume-biometric-lock-screen';
         overlay.setAttribute('role', 'dialog');
         overlay.setAttribute('aria-modal', 'true');
-        overlay.innerHTML = '<div class="resume-biometric-lock-card"><div class="resume-biometric-lock-mark">🔒</div><strong>Private Chat Locked</strong><p>Fingerprint से पहचान सत्यापित करें।</p><button type="button" id="resume-biometric-retry">Retry Fingerprint</button></div>';
+        overlay.innerHTML = '<div class="resume-biometric-lock-card"><div class="resume-biometric-lock-mark">🔒</div><strong>Locked</strong><p>Verify your fingerprint or face</p><button type="button" id="resume-biometric-retry">Retry Fingerprint</button></div>';
         overlay.style.cssText = 'position:fixed;inset:0;z-index:2147483647;background:#fff;color:#111827;display:flex;align-items:center;justify-content:center;padding:24px;';
         const card = overlay.firstElementChild;
         card.style.cssText = 'width:min(340px,100%);text-align:center;font-family:system-ui,-apple-system,sans-serif;';
@@ -1050,7 +1050,7 @@
         saveHiddenMessageIds();
         updateSelectionToolbar();
         closeMessageDeleteChoice();
-        showGlassDialog({title:'Deleted for me', message:'ये मैसेज केवल इस डिवाइस से हटाए गए हैं। दूसरे डिवाइस और Firebase में सुरक्षित रहेंगे।', confirmText:'ठीक है'});
+        showGlassDialog({title:'Deleted for me', message:'Deleted all message in your chat', confirmText:'Ok'});
     }
     document.getElementById('delete-for-me-choice').addEventListener('click', () => hideMessagesForMe(pendingDeleteKeys));
     document.getElementById('delete-for-everyone-choice').addEventListener('click', () => {
@@ -1066,7 +1066,7 @@
         const rawCode = document.getElementById('delete-code-input').value.trim().toLowerCase();
         const nextButton = document.querySelector('#delete-modal .btn-next');
         if (rawCode !== 'cmdel@') {
-            showGlassDialog({title:'गलत पासवर्ड', message:'Delete for everyone के लिए वही पुराना delete code डालें।', confirmText:'फिर कोशिश करें'});
+            showGlassDialog({title:'गलत पासवर्ड', message:'Please enter your delete code', confirmText:'फिर कोशिश करें'});
             return;
         }
         if (nextButton) { nextButton.disabled = true; nextButton.textContent = 'Deleting…'; }
