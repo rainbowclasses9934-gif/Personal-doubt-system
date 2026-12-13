@@ -216,7 +216,7 @@
    if(result&&result.error==='timeout')alert('Fingerprint सत्यापन का समय पूरा हो गया। ऐप अभी लॉक रहेगा; दोबारा खोलकर कोशिश करें।');
    else if(result&&['cancelled','user_canceled'].includes(result.error)){}
    else if(result&&result.error==='not_in_app')alert('Fingerprint केवल FreeWebToApk APK में उपलब्ध होगा।');
-   else alert('Fingerprint सत्यापन पूरा नहीं हुआ। चैट अभी लॉक रहेगी।');
+   else alert('Fingerprint सत्यापन पूरा नहीं हुआ।');
    return false;
  };
  window.authorizePairEntry=async function(){
@@ -364,5 +364,4 @@
  $('header-profile-action').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openProfileSettings();});
  $('header-delete-action').addEventListener('click',()=>{menu.classList.remove('open');openMessageDeleteChoice(selectedMessageKeys.size?Array.from(selectedMessageKeys):null)});
 })();
-
 
