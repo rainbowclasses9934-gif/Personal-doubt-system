@@ -194,13 +194,13 @@
        catch(_){finish({ok:false,error:'bad_response'});}
      };
      try{
-       bridge.authenticateBiometricEx(id,JSON.stringify({title:'Unlock Private Chat',subtitle:'Fingerprint या Face से पहचान सत्यापित करें',negativeButtonText:'Cancel',strong:false}));
+       bridge.authenticateBiometricEx(id,JSON.stringify({title:'Please Unlock',subtitle:' Unlock your fingerprint or face ',negativeButtonText:'Cancel',strong:false}));
      }catch(_){finish({ok:false,error:'bridge_error'});}
    });
  }
  async function requestPinUnlock(){
    if(!pinEnabled())return false;
-   const entered=await askPin('Enter Personal PIN','Private Chat खोलने के लिए अपना Personal PIN डालें।');
+   const entered=await askPin('Enter Personal PIN',' Please, Enter Your Personal Pin to Open ');
    if(entered===null)return false;
    const result=await verifyPersonalPin(entered);
    if(result.ok)return true;
@@ -364,4 +364,5 @@
  $('header-profile-action').addEventListener('click',e=>{e.preventDefault();e.stopPropagation();openProfileSettings();});
  $('header-delete-action').addEventListener('click',()=>{menu.classList.remove('open');openMessageDeleteChoice(selectedMessageKeys.size?Array.from(selectedMessageKeys):null)});
 })();
+
 
