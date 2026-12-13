@@ -1,4 +1,4 @@
-   // ------------------------------------------------------------------
+  // ------------------------------------------------------------------
     // Version 10: separate code-activated pair chats; Version 9 chat enhancements preserved.
     // Integrated Firebase Credentials
     // ------------------------------------------------------------------
@@ -52,6 +52,8 @@
     const PAIR_CODE_MAP = {
         '@cmmsg': { id: 'pair_cmmsg_kk10' },
         '@kk10': { id: 'pair_cmmsg_kk10' }
+        '@pk156': { id: 'pair_pk156_pk157' },
+        '@pk157': { id: 'pair_pk156_pk157' }
     };
     // Active room is intentionally memory-only: it survives app switching to Recents,
     // but is not restored from localStorage/sessionStorage after a fresh app launch.
