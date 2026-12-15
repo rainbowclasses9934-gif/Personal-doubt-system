@@ -1,0 +1,31 @@
+PERSONAL DOUBT SYSTEM — FREE PLAN PATCH TEST STATUS
+
+Scope: Existing Firebase Realtime Database + Firebase Authentication only.
+No Cloud Functions, Cloud Run, paid backend, or service-account credentials added.
+
+Changes reviewed:
+- Admin can enter a Room Name and Secret Code during room creation.
+- Secret Code continues to use the existing SHA-256 lowercase/trim exact codeLookup key.
+- Capacity selector supports 1 through 20.
+- Room record retains existing schema and adds roomName; capacity, allowedSlots, slots, secretCodeHash, createdAt are retained.
+- Room entry now allocates only explicitly enabled allowedSlots (1..20), bounded by room capacity; legacy rooms without allowedSlots use 1..capacity.
+- Existing room-management capacity editing controls and handler restored from the supplied legacy ZIP.
+- Capacity changes update capacity and allowedSlots together; occupied slots above a requested lower capacity are rejected; unused higher slots are cleared.
+- Existing chat, authentication, codeLookup, room IDs, messages and members were not intentionally redesigned.
+
+Static checks performed for this package:
+- JavaScript syntax checks: PASS (admin-panel.js, chat-core.js, appearance-settings.js).
+- JSON parse checks: PASS (both seed JSON files and FIREBASE_RULES.json).
+- HTML local script/style references: PASS.
+- Capacity slot selection logic: PASS for 1, 2, 3, 4, 5, 10, 20 (static logic test).
+- Capacity edit UI/handler presence: PASS.
+- Capacity update guard (occupied slots above reduced capacity): PASS (static logic review).
+- ZIP integrity: PASS.
+
+Not performed:
+- No Firebase Emulator or live Firebase access was available in this packaging run.
+- Multi-user concurrent entry, deployed Security Rules behavior, and live chat permissions are NOT live-tested.
+
+Deployment note:
+- Continue using Firebase Spark-compatible Authentication and Realtime Database.
+- Publish the included FIREBASE_RULES.json only after backing up the current Rules and checking that it matches the existing app setup.
